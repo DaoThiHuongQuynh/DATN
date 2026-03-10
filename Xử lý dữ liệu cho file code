@@ -10,7 +10,8 @@ df['Depression'] = df['Depression'].map({
     'TRUE': 1, 'FALSE': 0,
     'true': 1, 'false': 0
 }).fillna(0).astype(int)
-df['Age'].astype(float)
+df['Age'] = df['Age'].astype(float)
+
 # 2. Chuyển Sleep_Duration thành nhãn chuỗi
 def map_sleep(hours):
     if hours < 5: return "Less than 5 hours"
@@ -35,12 +36,16 @@ df['Study Satisfaction'] = np.where(df['Academic Pressure'] >= 4,
                                     np.random.randint(3, 6, size=len(df)))
 
 
+df['Study Satisfaction'] = df['Study Satisfaction'].astype(float)
 # 5. Xử lý Financial Stress dựa trên CGPA (Thang 4.0 ở file 100k)
 # Nếu CGPA < 2.5 (tương đương < 6.5 thang 10) thì stress cao
 # Cách viết chuẩn để np.where hoạt động đúng với random
-df['Financial Stress'] = np.where(df['CGPA'] < 6.25, # 2.5 * 2.5 = 6.25 sau khi đã nhân hệ số
-                                  np.random.choice([4.0, 5.0], size=len(df)),
-                                  3.0)
+raw_stress = (10 - df['CGPA']) * 0.4 + (df['Work/Study Hours'] / 5) * 0.3
+df['Financial Stress'] = raw_stress + np.random.uniform(0, 1, size=len(df))
+df.loc[df['Depression'] == 1, 'Financial Stress'] += 1.0
+
+# Giới hạn trong khoảng 1.0 đến 5.0 và làm tròn 1 chữ số thập phân
+df['Financial Stress'] = df['Financial Stress'].clip(1.0, 5.0).round(1)
 # 6. Xử lý Dietary Habits (3 mức độ: Healthy, Unhealthy, Moderate)
 # Lưu ý: Phải có ngoặc đơn () cho mỗi điều kiện so sánh
 conditions = [
